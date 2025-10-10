@@ -4,25 +4,85 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Gavel, Timer } from "lucide-react";
+import { Gavel, Timer, Trash2, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const Bidding = () => {
   const { toast } = useToast();
   const [bidAmount, setBidAmount] = useState("");
+  const [newAuction, setNewAuction] = useState({
+    seller: "",
+    amount: "",
+    currentBid: "",
+    timeLeft: "",
+  });
 
-  const auctions = [
-    { id: 1, seller: "MegaSolar Inc", amount: 50.0, currentBid: 78.50, timeLeft: "2h 15m", bids: 12 },
-    { id: 2, seller: "CleanEnergy Pro", amount: 35.2, currentBid: 54.20, timeLeft: "45m", bids: 8 },
-    { id: 3, seller: "SolarMax Corp", amount: 28.5, currentBid: 43.80, timeLeft: "1h 30m", bids: 15 },
-  ];
+  const [auctions, setAuctions] = useState([
+    { id: 1, seller: "MegaSolar Inc", amount: 50.0, currentBid: 78.5, timeLeft: "2h 15m", bids: 12 },
+    { id: 2, seller: "CleanEnergy Pro", amount: 35.2, currentBid: 54.2, timeLeft: "45m", bids: 8 },
+    { id: 3, seller: "SolarMax Corp", amount: 28.5, currentBid: 43.8, timeLeft: "1h 30m", bids: 15 },
+  ]);
 
   const handleBid = (auction: typeof auctions[0]) => {
+    if (!bidAmount || Number(bidAmount) <= auction.currentBid) {
+      toast({
+        variant: "destructive",
+        title: "Invalid Bid",
+        description: "Your bid must be higher than the current bid.",
+      });
+      return;
+    }
+
+    // Update current bid
+    setAuctions((prev) =>
+      prev.map((a) =>
+        a.id === auction.id
+          ? { ...a, currentBid: Number(bidAmount), bids: a.bids + 1 }
+          : a
+      )
+    );
+
     toast({
       title: "Bid placed successfully",
       description: `Bid $${bidAmount} on ${auction.amount} kWh from ${auction.seller}`,
     });
     setBidAmount("");
+  };
+
+  const handleAddAuction = () => {
+    const { seller, amount, currentBid, timeLeft } = newAuction;
+    if (!seller || !amount || !currentBid || !timeLeft) {
+      toast({
+        variant: "destructive",
+        title: "Missing fields",
+        description: "Please fill all auction details before adding.",
+      });
+      return;
+    }
+
+    const newEntry = {
+      id: Date.now(),
+      seller,
+      amount: parseFloat(amount),
+      currentBid: parseFloat(currentBid),
+      timeLeft,
+      bids: 0,
+    };
+
+    setAuctions((prev) => [...prev, newEntry]);
+    setNewAuction({ seller: "", amount: "", currentBid: "", timeLeft: "" });
+    toast({
+      title: "Auction added",
+      description: `${seller} added to the auction list.`,
+    });
+  };
+
+  const handleDelete = (id: number) => {
+    setAuctions((prev) => prev.filter((a) => a.id !== id));
+    toast({
+      title: "Auction deleted",
+      description: "The auction has been removed successfully.",
+    });
   };
 
   return (
@@ -31,9 +91,56 @@ const Bidding = () => {
         <div className="max-w-7xl mx-auto">
           <header className="mb-8 animate-fade-in">
             <h1 className="text-4xl font-bold mb-2">Energy Auctions</h1>
-            <p className="text-muted-foreground">Bid on bulk energy listings</p>
+            <p className="text-muted-foreground">Bid, add, or remove energy listings.</p>
           </header>
 
+          {/* Add New Auction Form */}
+          <Card className="p-6 mb-10 bg-card/50 backdrop-blur-sm border-border card-shadow">
+            <h2 className="text-2xl font-semibold mb-4 flex items-center gap-2">
+              <Plus className="h-6 w-6 text-primary" /> Add New Auction
+            </h2>
+            <div className="grid md:grid-cols-4 gap-4">
+              <div>
+                <Label>Seller</Label>
+                <Input
+                  value={newAuction.seller}
+                  onChange={(e) => setNewAuction({ ...newAuction, seller: e.target.value })}
+                  placeholder="Company name"
+                />
+              </div>
+              <div>
+                <Label>Energy (kWh)</Label>
+                <Input
+                  type="number"
+                  value={newAuction.amount}
+                  onChange={(e) => setNewAuction({ ...newAuction, amount: e.target.value })}
+                  placeholder="e.g. 40"
+                />
+              </div>
+              <div>
+                <Label>Starting Bid ($)</Label>
+                <Input
+                  type="number"
+                  value={newAuction.currentBid}
+                  onChange={(e) => setNewAuction({ ...newAuction, currentBid: e.target.value })}
+                  placeholder="e.g. 50"
+                />
+              </div>
+              <div>
+                <Label>Time Left</Label>
+                <Input
+                  value={newAuction.timeLeft}
+                  onChange={(e) => setNewAuction({ ...newAuction, timeLeft: e.target.value })}
+                  placeholder="e.g. 2h 30m"
+                />
+              </div>
+            </div>
+            <Button onClick={handleAddAuction} className="mt-4">
+              Add Auction
+            </Button>
+          </Card>
+
+          {/* Auctions List */}
           <div className="space-y-6">
             {auctions.map((auction, idx) => (
               <Card
@@ -51,12 +158,19 @@ const Bidding = () => {
                       {auction.amount} kWh available • {auction.bids} bids
                     </p>
                   </div>
-                  <div className="text-right">
-                    <div className="flex items-center gap-2 text-accent mb-2">
+                  <div className="flex flex-col items-end gap-2">
+                    <div className="flex items-center gap-2 text-accent">
                       <Timer className="h-5 w-5" />
                       <span className="font-bold">{auction.timeLeft}</span>
                     </div>
-                    <p className="text-sm text-muted-foreground">Time remaining</p>
+                    <Button
+                      variant="destructive"
+                      size="icon"
+                      onClick={() => handleDelete(auction.id)}
+                      className="mt-1"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
                   </div>
                 </div>
 

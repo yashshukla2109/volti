@@ -35,9 +35,10 @@ export const Sidebar = () => {
       <div className="p-6 border-b border-border">
         <div className="flex items-center gap-2">
           <Zap className="h-8 w-8 text-primary animate-pulse-glow" />
-          <h1 className="text-2xl font-bold gradient-aurora bg-clip-text text-transparent">
-            VoltChain
-          </h1>
+         <h1 className="text-4xl font-bold bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-500 bg-clip-text text-transparent">
+  VoltChain
+</h1>
+
         </div>
       </div>
 

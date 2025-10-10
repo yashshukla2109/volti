@@ -9,9 +9,10 @@ const Index = () => {
         <header className="flex items-center justify-between mb-20">
           <div className="flex items-center gap-2">
             <Zap className="h-10 w-10 text-primary animate-pulse-glow" />
-            <h1 className="text-3xl font-bold gradient-aurora bg-clip-text text-transparent">
-              VoltChain
-            </h1>
+           <h1 className="text-3xl font-bold bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-500 bg-clip-text text-transparent">
+  VoltChain
+</h1>
+
           </div>
           <div className="flex gap-4">
             <Link to="/login">
@@ -29,9 +30,13 @@ const Index = () => {
           <section className="text-center mb-20 animate-fade-in">
             <h2 className="text-6xl font-bold mb-6 leading-tight">
               The Future of
-              <span className="gradient-aurora bg-clip-text text-transparent block">
-                Energy Trading
-              </span>
+              <br />   
+            <span className="bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-500 bg-clip-text text-transparent font-semibold">
+  Energy Trading
+</span>
+
+
+
             </h2>
             <p className="text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
               Trade excess solar energy on the blockchain. Transparent, secure, and

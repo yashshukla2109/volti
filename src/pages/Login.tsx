@@ -28,9 +28,10 @@ const Login = () => {
         <div className="text-center mb-8 animate-fade-in">
           <div className="flex items-center justify-center gap-2 mb-4">
             <Zap className="h-12 w-12 text-primary animate-pulse-glow" />
-            <h1 className="text-4xl font-bold gradient-aurora bg-clip-text text-transparent">
-              VoltChain
-            </h1>
+           <h1 className="text-4xl font-bold bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-500 bg-clip-text text-transparent">
+  VoltChain
+</h1>
+
           </div>
           <p className="text-muted-foreground">Welcome back to the energy revolution</p>
         </div>

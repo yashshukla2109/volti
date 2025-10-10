@@ -12,23 +12,47 @@ const Marketplace = () => {
   const [listAmount, setListAmount] = useState("");
   const [listPrice, setListPrice] = useState("");
 
-  const listings = [
+  // ✅ Move listings to state so it can be updated dynamically
+  const [listings, setListings] = useState([
     { id: 1, seller: "SolarFarm A", amount: 15.5, price: 1.62, rating: 4.8 },
     { id: 2, seller: "EcoPanel Pro", amount: 8.2, price: 1.58, rating: 4.9 },
     { id: 3, seller: "GreenEnergy Co", amount: 22.1, price: 1.65, rating: 4.7 },
-    { id: 4, seller: "SunPower Max", amount: 12.8, price: 1.60, rating: 4.8 },
-  ];
+    { id: 4, seller: "SunPower Max", amount: 12.8, price: 1.6, rating: 4.8 },
+  ]);
 
+  // ✅ Handle adding new listing
   const handleList = () => {
+    if (!listAmount || !listPrice) {
+      toast({
+        title: "Missing details",
+        description: "Please enter both amount and price to list energy.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const newListing = {
+      id: listings.length + 1,
+      seller: "You", // 👈 Your own listing
+      amount: parseFloat(listAmount),
+      price: parseFloat(listPrice),
+      rating: 5.0, // default rating for your listing
+    };
+
+    // ✅ Add new listing at the top of the list
+    setListings([newListing, ...listings]);
+
     toast({
       title: "Energy listed successfully",
       description: `${listAmount} kWh listed at $${listPrice}/kWh`,
     });
+
+    // Reset input fields
     setListAmount("");
     setListPrice("");
   };
 
-  const handleBuy = (listing: typeof listings[0]) => {
+  const handleBuy = (listing: (typeof listings)[0]) => {
     toast({
       title: "Purchase initiated",
       description: `Buying ${listing.amount} kWh from ${listing.seller}`,
@@ -41,10 +65,13 @@ const Marketplace = () => {
         <div className="max-w-7xl mx-auto">
           <header className="mb-8 animate-fade-in">
             <h1 className="text-4xl font-bold mb-2">Energy Marketplace</h1>
-            <p className="text-muted-foreground">Trade excess electricity with other users</p>
+            <p className="text-muted-foreground">
+              Trade excess electricity with other users
+            </p>
           </header>
 
           <div className="grid md:grid-cols-3 gap-6 mb-8">
+            {/* Left Panel - List Energy */}
             <Card className="md:col-span-1 p-6 bg-card/50 backdrop-blur-sm border-border card-shadow animate-slide-up">
               <h3 className="text-xl font-bold mb-4 flex items-center gap-2">
                 <Zap className="h-5 w-5 text-accent" />
@@ -80,7 +107,11 @@ const Marketplace = () => {
               </div>
             </Card>
 
-            <Card className="md:col-span-2 p-6 bg-card/50 backdrop-blur-sm border-border card-shadow animate-slide-up" style={{ animationDelay: "0.1s" }}>
+            {/* Right Panel - Available Listings */}
+            <Card
+              className="md:col-span-2 p-6 bg-card/50 backdrop-blur-sm border-border card-shadow animate-slide-up"
+              style={{ animationDelay: "0.1s" }}
+            >
               <h3 className="text-xl font-bold mb-4 flex items-center gap-2">
                 <ShoppingCart className="h-5 w-5 text-primary" />
                 Available Listings

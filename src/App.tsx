@@ -16,6 +16,8 @@ import Community from "./pages/Community";
 import Wallet from "./pages/Wallet";
 import Notifications from "./pages/Notifications";
 import NotFound from "./pages/NotFound";
+import "keen-slider/keen-slider.min.css";
+
 
 const queryClient = new QueryClient();
 
