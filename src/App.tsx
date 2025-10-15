@@ -16,7 +16,7 @@ import MarketAnalysis from "./pages/MarketAnalysis";
 import Community from "./pages/Community";
 import Wallet from "./pages/Wallet";
 import Notifications from "./pages/Notifications";
-import Chatbot from "./pages/Chatbot"; // ✅ Added Chatbot import
+import Chatbot from "./pages/chatbot"; // ✅ Added Chatbot import
 import NotFound from "./pages/NotFound";
 
 import "keen-slider/keen-slider.min.css";
