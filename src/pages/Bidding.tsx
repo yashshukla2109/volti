@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 const Bidding = () => {
   const { toast } = useToast();
   const [bidAmount, setBidAmount] = useState("");
+  const [userWallet, setUserWallet] = useState("");
   const [newAuction, setNewAuction] = useState({
     seller: "",
     amount: "",
@@ -18,9 +19,40 @@ const Bidding = () => {
   });
 
   const [auctions, setAuctions] = useState([
-    { id: 1, seller: "MegaSolar Inc", amount: 50.0, currentBid: 78.5, timeLeft: "2h 15m", bids: 12 },
-    { id: 2, seller: "CleanEnergy Pro", amount: 35.2, currentBid: 54.2, timeLeft: "45m", bids: 8 },
-    { id: 3, seller: "SolarMax Corp", amount: 28.5, currentBid: 43.8, timeLeft: "1h 30m", bids: 15 },
+    { 
+      id: 1, 
+      seller: "MegaSolar Inc", 
+      amount: 50.0, 
+      currentBid: 78.5, 
+      timeLeft: "2h 15m", 
+      bids: 12,
+      bidsList: [
+        { amount: 78.5, wallet: "0xC13F2710e1e877Cb29b5ffc1BcA890E07aCD4Df7" },
+        { amount: 77.0, wallet: "0x4086159275d75cDc162eb2B060c425323EFA83fB" },
+      ]
+    },
+    { 
+      id: 2, 
+      seller: "CleanEnergy Pro", 
+      amount: 35.2, 
+      currentBid: 54.2, 
+      timeLeft: "45m", 
+      bids: 8,
+      bidsList: [
+        { amount: 54.2, wallet: "0xc2F14Ef4f10ADFA8Fe49A60AFcB0a91678D95C4f" }
+      ]
+    },
+    { 
+      id: 3, 
+      seller: "SolarMax Corp", 
+      amount: 28.5, 
+      currentBid: 43.8, 
+      timeLeft: "1h 30m", 
+      bids: 15,
+      bidsList: [
+        { amount: 43.8, wallet: "0xbB2D341c4f6F42e34c848cD1e2fA2cDcc1DdDD30" }
+      ]
+    },
   ]);
 
   const handleBid = (auction: typeof auctions[0]) => {
@@ -33,20 +65,35 @@ const Bidding = () => {
       return;
     }
 
-    // Update current bid
+    if (!userWallet) {
+      toast({
+        variant: "destructive",
+        title: "Wallet Address Required",
+        description: "Please enter your wallet address to place a bid.",
+      });
+      return;
+    }
+
     setAuctions((prev) =>
       prev.map((a) =>
         a.id === auction.id
-          ? { ...a, currentBid: Number(bidAmount), bids: a.bids + 1 }
+          ? { 
+              ...a, 
+              currentBid: Number(bidAmount), 
+              bids: a.bids + 1,
+              bidsList: [...a.bidsList, { amount: Number(bidAmount), wallet: userWallet }]
+            }
           : a
       )
     );
 
     toast({
       title: "Bid placed successfully",
-      description: `Bid $${bidAmount} on ${auction.amount} kWh from ${auction.seller}`,
+      description: `Bid $${bidAmount} on ${auction.amount} kWh from ${auction.seller} with wallet ${userWallet}`,
     });
+
     setBidAmount("");
+    setUserWallet("");
   };
 
   const handleAddAuction = () => {
@@ -67,6 +114,7 @@ const Bidding = () => {
       currentBid: parseFloat(currentBid),
       timeLeft,
       bids: 0,
+      bidsList: [],
     };
 
     setAuctions((prev) => [...prev, newEntry]);
@@ -181,6 +229,17 @@ const Bidding = () => {
                   </div>
                   <div className="flex items-end gap-2">
                     <div className="flex-1">
+                      <Label htmlFor={`wallet-${auction.id}`}>Your Wallet</Label>
+                      <Input
+                        id={`wallet-${auction.id}`}
+                        type="text"
+                        placeholder="0xYourWalletAddress"
+                        value={userWallet}
+                        onChange={(e) => setUserWallet(e.target.value)}
+                        className="mt-2"
+                      />
+                    </div>
+                    <div className="flex-1">
                       <Label htmlFor={`bid-${auction.id}`}>Your Bid ($)</Label>
                       <Input
                         id={`bid-${auction.id}`}
@@ -196,6 +255,18 @@ const Bidding = () => {
                       Place Bid
                     </Button>
                   </div>
+                </div>
+
+                {/* Bid History */}
+                <div className="mt-4">
+                  <p className="font-semibold text-sm mb-2">Bid History:</p>
+                  <ul className="text-sm text-muted-foreground space-y-1">
+                    {auction.bidsList.map((b, i) => (
+                      <li key={i}>
+                        ${b.amount} by <span className="font-mono">{b.wallet}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               </Card>
             ))}
