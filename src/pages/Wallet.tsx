@@ -5,6 +5,7 @@ import { TransactionsProvider } from "@/context/TransactionContext";
 import { Navbar, Welcome, Footer, Services, Transactions } from "@/components";
 
 
+
 const Wallet = () => {
   return (
     <TransactionsProvider>

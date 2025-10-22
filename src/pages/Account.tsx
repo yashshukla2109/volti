@@ -1,102 +1,145 @@
+import { useEffect, useState } from "react";
 import { Sidebar } from "@/components/Sidebar";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { User, Mail, Phone, MapPin } from "lucide-react";
+import { User, Mail, Phone, MapPin, LogOut, Lock } from "lucide-react";
+import { supabase } from "@/lib/supabaseClient";
+import { useNavigate } from "react-router-dom";
 
 const Account = () => {
+  const [profile, setProfile] = useState<any>({});
+  const [panel, setPanel] = useState<any>({});
+  const [passwords, setPasswords] = useState({ current: "", new: "", confirm: "" });
+  const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const loadData = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return navigate("/login");
+
+      // Fetch profile
+      const { data: profileData } = await supabase.from("profiles").select("*").eq("id", user.id).single();
+      if (profileData) setProfile(profileData);
+      else {
+        await supabase.from("profiles").insert({ id: user.id, email: user.email });
+        setProfile({ id: user.id, email: user.email });
+      }
+
+      // Fetch solar panel (read-only)
+      const { data: panelData } = await supabase.from("panels").select("*").eq("user_id", user.id).single();
+      if (panelData) setPanel(panelData);
+
+      setLoading(false);
+    };
+    loadData();
+  }, [navigate]);
+
+  const handleProfileChange = (e: any) => setProfile({ ...profile, [e.target.id]: e.target.value });
+  const handlePasswordChange = (e: any) => setPasswords({ ...passwords, [e.target.id]: e.target.value });
+
+  const saveProfile = async () => {
+    await supabase.from("profiles").update(profile).eq("id", profile.id);
+    alert("Personal info updated ✅");
+    navigate("/dashboard"); // redirect after first-time fill
+  };
+
+  const updatePassword = async () => {
+    if (passwords.new !== passwords.confirm) return alert("New passwords do not match");
+    const { error } = await supabase.auth.updateUser({ password: passwords.new });
+    if (error) alert(error.message);
+    else alert("Password updated ✅");
+    setPasswords({ current: "", new: "", confirm: "" });
+  };
+
+  const logout = async () => {
+    await supabase.auth.signOut();
+    navigate("/login");
+  };
+
+  if (loading) return <p className="p-8 text-center">Loading...</p>;
+
   return (
     <div className="min-h-screen gradient-cosmic">
       <div className="mr-64 p-8">
         <div className="max-w-4xl mx-auto">
-          <header className="mb-8 animate-fade-in">
-            <h1 className="text-4xl font-bold mb-2">Account Settings</h1>
-            <p className="text-muted-foreground">Manage your profile and preferences</p>
+          <header className="mb-8 flex items-center justify-between">
+            <div>
+              <h1 className="text-4xl font-bold mb-2">Account Settings</h1>
+              <p className="text-muted-foreground">Manage your profile and preferences</p>
+            </div>
+            <Button variant="destructive" onClick={logout} className="flex items-center gap-2">
+              <LogOut className="h-4 w-4" /> Logout
+            </Button>
           </header>
 
-          <div className="space-y-6">
-            <Card className="p-6 bg-card/50 backdrop-blur-sm border-border card-shadow animate-slide-up">
-              <h3 className="text-xl font-bold mb-6 flex items-center gap-2">
-                <User className="h-5 w-5 text-primary" />
-                Personal Information
-              </h3>
-              <div className="grid md:grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="firstName">First Name</Label>
-                  <Input id="firstName" defaultValue="John" className="mt-2" />
-                </div>
-                <div>
-                  <Label htmlFor="lastName">Last Name</Label>
-                  <Input id="lastName" defaultValue="Doe" className="mt-2" />
-                </div>
-                <div>
-                  <Label htmlFor="email" className="flex items-center gap-2">
-                    <Mail className="h-4 w-4" />
-                    Email
-                  </Label>
-                  <Input id="email" type="email" defaultValue="john.doe@example.com" className="mt-2" />
-                </div>
-                <div>
-                  <Label htmlFor="phone" className="flex items-center gap-2">
-                    <Phone className="h-4 w-4" />
-                    Phone
-                  </Label>
-                  <Input id="phone" defaultValue="+1 234 567 8900" className="mt-2" />
-                </div>
-                <div className="md:col-span-2">
-                  <Label htmlFor="address" className="flex items-center gap-2">
-                    <MapPin className="h-4 w-4" />
-                    Address
-                  </Label>
-                  <Input id="address" defaultValue="123 Solar Street, Green City" className="mt-2" />
-                </div>
+          {/* Personal Info */}
+          <Card className="p-6 mb-6 bg-card/50 backdrop-blur-sm border-border card-shadow">
+            <h3 className="text-xl font-bold mb-6 flex items-center gap-2">
+              <User className="h-5 w-5 text-primary" /> Personal Information
+            </h3>
+            <div className="grid md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="first_name">First Name</Label>
+                <Input id="first_name" value={profile.first_name || ""} onChange={handleProfileChange} className="mt-2" />
               </div>
-              <Button className="mt-6">Save Changes</Button>
-            </Card>
+              <div>
+                <Label htmlFor="last_name">Last Name</Label>
+                <Input id="last_name" value={profile.last_name || ""} onChange={handleProfileChange} className="mt-2" />
+              </div>
+              <div>
+                <Label htmlFor="email">Email</Label>
+                <Input id="email" value={profile.email || ""} disabled className="mt-2" />
+              </div>
+              <div>
+                <Label htmlFor="phone">Phone</Label>
+                <Input id="phone" value={profile.phone || ""} onChange={handleProfileChange} className="mt-2" />
+              </div>
+              <div className="md:col-span-2">
+                <Label htmlFor="address">Address</Label>
+                <Input id="address" value={profile.address || ""} onChange={handleProfileChange} className="mt-2" />
+              </div>
+            </div>
+            <Button className="mt-6" onClick={saveProfile}>Save Changes</Button>
+          </Card>
 
-            <Card className="p-6 bg-card/50 backdrop-blur-sm border-border card-shadow animate-slide-up" style={{ animationDelay: "0.1s" }}>
-              <h3 className="text-xl font-bold mb-6">Solar Panel Information</h3>
-              <div className="grid md:grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="capacity">Total Capacity (kW)</Label>
-                  <Input id="capacity" type="number" defaultValue="10.5" className="mt-2" />
-                </div>
-                <div>
-                  <Label htmlFor="efficiency">Efficiency (%)</Label>
-                  <Input id="efficiency" type="number" defaultValue="92" className="mt-2" />
-                </div>
-                <div>
-                  <Label htmlFor="installDate">Installation Date</Label>
-                  <Input id="installDate" type="date" defaultValue="2023-06-15" className="mt-2" />
-                </div>
-                <div>
-                  <Label htmlFor="manufacturer">Manufacturer</Label>
-                  <Input id="manufacturer" defaultValue="SolarTech Pro" className="mt-2" />
-                </div>
+          {/* Solar Panel Info (read-only) */}
+          <Card className="p-6 mb-6 bg-card/50 backdrop-blur-sm border-border card-shadow">
+            <h3 className="text-xl font-bold mb-6">Solar Panel Information</h3>
+            <div className="grid md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="capacity">Total Capacity (kW)</Label>
+                <Input id="capacity" type="number" value={panel.capacity || ""} disabled className="mt-2" />
               </div>
-              <Button className="mt-6">Update Panel Info</Button>
-            </Card>
+              <div>
+                <Label htmlFor="efficiency">Efficiency (%)</Label>
+                <Input id="efficiency" type="number" value={panel.efficiency || ""} disabled className="mt-2" />
+              </div>
+              <div>
+                <Label htmlFor="install_date">Installation Date</Label>
+                <Input id="install_date" type="date" value={panel.install_date || ""} disabled className="mt-2" />
+              </div>
+              <div>
+                <Label htmlFor="manufacturer">Manufacturer</Label>
+                <Input id="manufacturer" value={panel.manufacturer || ""} disabled className="mt-2" />
+              </div>
+            </div>
+          </Card>
 
-            <Card className="p-6 bg-card/50 backdrop-blur-sm border-border card-shadow animate-slide-up" style={{ animationDelay: "0.2s" }}>
-              <h3 className="text-xl font-bold mb-6">Security</h3>
-              <div className="space-y-4">
-                <div>
-                  <Label htmlFor="currentPassword">Current Password</Label>
-                  <Input id="currentPassword" type="password" placeholder="••••••••" className="mt-2" />
-                </div>
-                <div>
-                  <Label htmlFor="newPassword">New Password</Label>
-                  <Input id="newPassword" type="password" placeholder="••••••••" className="mt-2" />
-                </div>
-                <div>
-                  <Label htmlFor="confirmPassword">Confirm New Password</Label>
-                  <Input id="confirmPassword" type="password" placeholder="••••••••" className="mt-2" />
-                </div>
-              </div>
-              <Button className="mt-6">Change Password</Button>
-            </Card>
-          </div>
+          {/* Change Password */}
+          <Card className="p-6 bg-card/50 border-border card-shadow">
+            <h3 className="text-xl font-bold mb-6 flex items-center gap-2">
+              <Lock className="h-5 w-5 text-primary" /> Change Password
+            </h3>
+            <div className="grid md:grid-cols-3 gap-4">
+              <Input id="current" type="password" placeholder="Current Password" value={passwords.current} onChange={handlePasswordChange} className="mt-2" />
+              <Input id="new" type="password" placeholder="New Password" value={passwords.new} onChange={handlePasswordChange} className="mt-2" />
+              <Input id="confirm" type="password" placeholder="Confirm New Password" value={passwords.confirm} onChange={handlePasswordChange} className="mt-2" />
+            </div>
+            <Button className="mt-6" onClick={updatePassword}>Change Password</Button>
+          </Card>
         </div>
       </div>
       <Sidebar />

@@ -1,243 +1,176 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Sidebar } from "@/components/Sidebar";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { MessageCircle, Heart, Share2 } from "lucide-react";
+import { Heart, MessageCircle } from "lucide-react";
+import { supabase } from "@/lib/supabaseClient";
 
 const Community = () => {
+  const [user, setUser] = useState<any>(null);
+  const [posts, setPosts] = useState<any[]>([]);
   const [newPost, setNewPost] = useState("");
   const [commentText, setCommentText] = useState<{ [key: number]: string }>({});
-  const [posts, setPosts] = useState([
-    {
-      id: 1,
-      author: "SolarSam",
-      avatar: "SS",
-      content:
-        "Just hit 50kWh production this month! The new panels are working great. Anyone else seeing improved efficiency?",
-      likes: 24,
-      liked: false,
-      comments: [
-        { id: 1, author: "EcoWarrior", text: "That's amazing!" },
-        { id: 2, author: "GreenTechPro", text: "Nice work!" },
-      ],
-      time: "2 hours ago",
-    },
-    {
-      id: 2,
-      author: "EcoWarrior",
-      avatar: "EW",
-      content:
-        "Market prices are looking good today. Perfect time to list excess energy!",
-      likes: 15,
-      liked: false,
-      comments: [],
-      time: "5 hours ago",
-    },
-    {
-      id: 3,
-      author: "GreenTechPro",
-      avatar: "GT",
-      content:
-        "Question: What's the best time to trade energy? I'm new to the platform and looking for tips.",
-      likes: 31,
-      liked: false,
-      comments: [],
-      time: "1 day ago",
-    },
-  ]);
 
-  // 📝 Create new post
-  const handlePost = () => {
-    if (!newPost.trim()) return;
-
-    const newPostObj = {
-      id: Date.now(),
-      author: "You",
-      avatar: "U",
-      content: newPost.trim(),
-      likes: 0,
-      liked: false,
-      comments: [],
-      time: "Just now",
+  // Fetch user
+  useEffect(() => {
+    const fetchUser = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      setUser(user);
     };
+    fetchUser();
+  }, []);
 
-    setPosts([newPostObj, ...posts]);
-    setNewPost("");
-  };
+  // Fetch posts with comments and likes
+  useEffect(() => {
+    fetchPosts();
+  }, []);
 
-  // ❤️ Handle like and double-like (unlike)
-  const handleLike = (postId: number) => {
-    setPosts((prev) =>
-      prev.map((p) =>
-        p.id === postId
-          ? { ...p, likes: p.liked ? p.likes - 1 : p.likes + 1, liked: !p.liked }
-          : p
-      )
-    );
-  };
+  const fetchPosts = async () => {
+    const { data } = await supabase
+      .from("community_posts")
+      .select(`
+        *,
+        community_comments (*),
+        community_likes (*)
+      `)
+      .order("created_at", { ascending: false });
 
-  let clickTimeout: NodeJS.Timeout | null = null;
-
-  const handleClick = (postId: number) => {
-    // single click → like
-    if (clickTimeout) {
-      // double click detected → unlike
-      clearTimeout(clickTimeout);
-      clickTimeout = null;
-      handleLike(postId); // double click toggles again
-    } else {
-      clickTimeout = setTimeout(() => {
-        handleLike(postId); // single click toggles once
-        clickTimeout = null;
-      }, 250); // 250ms window to detect double click
+    if (data) {
+      // Map liked status per user
+      const mappedPosts = data.map((p: any) => ({
+        ...p,
+        liked: user ? p.community_likes.some((l: any) => l.user_id === user.id) : false,
+      }));
+      setPosts(mappedPosts);
     }
   };
 
-  // 💬 Add comment to a post
-  const handleAddComment = (postId: number) => {
+  // Add new post
+  const handlePost = async () => {
+    if (!newPost.trim() || !user) return;
+    const { data: post } = await supabase
+      .from("community_posts")
+      .insert([{ author: user.email, avatar: user.email[0].toUpperCase(), content: newPost }])
+      .select()
+      .single();
+
+    if (post) setPosts([post, ...posts]);
+    setNewPost("");
+  };
+
+  // Like/unlike a post
+  const handleLike = async (postId: number, liked: boolean) => {
+    if (!user) return;
+
+    if (liked) {
+      // Remove like
+      await supabase
+        .from("community_likes")
+        .delete()
+        .eq("post_id", postId)
+        .eq("user_id", user.id);
+    } else {
+      // Add like
+      await supabase
+        .from("community_likes")
+        .insert([{ post_id: postId, user_id: user.id }])
+        .select()
+        .single();
+    }
+
+    fetchPosts(); // Refresh posts to update likes
+  };
+
+  // Add comment
+  const handleAddComment = async (postId: number) => {
+    if (!user) return;
     const text = commentText[postId]?.trim();
     if (!text) return;
 
-    setPosts((prev) =>
-      prev.map((p) =>
-        p.id === postId
-          ? {
-              ...p,
-              comments: [
-                ...p.comments,
-                {
-                  id: Date.now(),
-                  author: "You",
-                  text,
-                },
-              ],
-            }
-          : p
-      )
-    );
-    setCommentText((prev) => ({ ...prev, [postId]: "" }));
+    const { data: comment } = await supabase
+      .from("community_comments")
+      .insert([{ post_id: postId, author: user.email, text }])
+      .select()
+      .single();
+
+    if (comment) {
+      setPosts((prev) =>
+        prev.map((p) =>
+          p.id === postId
+            ? { ...p, community_comments: [...p.community_comments, comment] }
+            : p
+        )
+      );
+      setCommentText((prev) => ({ ...prev, [postId]: "" }));
+    }
   };
 
   return (
     <div className="min-h-screen gradient-cosmic">
       <div className="mr-64 p-8">
         <div className="max-w-4xl mx-auto">
-          <header className="mb-8 animate-fade-in">
-            <h1 className="text-4xl font-bold mb-2">Community</h1>
-            <p className="text-muted-foreground">
-              Connect with other energy traders
-            </p>
-          </header>
-
-          {/* New Post Section */}
-          <Card className="p-6 bg-card/50 backdrop-blur-sm border-border card-shadow mb-6 animate-slide-up">
-            <h3 className="text-lg font-bold mb-4">Share with the community</h3>
+          {/* New Post */}
+          <Card className="p-6 mb-6">
             <Textarea
               placeholder="What's on your mind?"
               value={newPost}
               onChange={(e) => setNewPost(e.target.value)}
-              className="mb-4 min-h-24"
             />
-            <Button className="w-full" onClick={handlePost}>
+            <Button className="w-full mt-2" onClick={handlePost}>
               Post
             </Button>
           </Card>
 
-          {/* Posts Feed */}
-          <div className="space-y-4">
-            {posts.map((post, idx) => (
-              <Card
-                key={post.id}
-                className="p-6 bg-card/50 backdrop-blur-sm border-border card-shadow animate-slide-up hover:scale-[1.01] transition-transform duration-300"
-                style={{ animationDelay: `${idx * 0.1}s` }}
-              >
-                <div className="flex items-start gap-4">
-                  <Avatar className="h-12 w-12 border-2 border-primary">
-                    <AvatarFallback className="bg-gradient-aurora text-white font-bold">
-                      {post.avatar}
-                    </AvatarFallback>
-                  </Avatar>
+          {/* Posts */}
+          {posts.map((post) => (
+            <Card key={post.id} className="p-6 mb-4">
+              <div className="flex items-start gap-4">
+                <Avatar className="h-12 w-12 border-2 border-primary">
+                  <AvatarFallback>{post.avatar || post.author[0]}</AvatarFallback>
+                </Avatar>
 
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between mb-2">
-                      <h4 className="font-bold">{post.author}</h4>
-                      <span className="text-sm text-muted-foreground">
-                        {post.time}
-                      </span>
-                    </div>
-
-                    <p className="text-foreground mb-4">{post.content}</p>
-
-                    {/* Like & Comment Buttons */}
-                    <div className="flex items-center gap-6 mb-4">
-                      <button
-                        onClick={() => handleClick(post.id)}
-                        className={`flex items-center gap-2 transition-colors ${
-                          post.liked
-                            ? "text-red-500"
-                            : "text-muted-foreground hover:text-accent"
-                        }`}
-                      >
-                        <Heart
-                          className={`h-5 w-5 transition-transform ${
-                            post.liked ? "fill-red-500" : ""
-                          }`}
-                        />
-                        <span>{post.likes}</span>
-                      </button>
-
-                      <button className="flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors">
-                        <MessageCircle className="h-5 w-5" />
-                        <span>{post.comments.length}</span>
-                      </button>
-
-                      <button className="flex items-center gap-2 text-muted-foreground hover:text-secondary transition-colors">
-                        <Share2 className="h-5 w-5" />
-                        Share
-                      </button>
-                    </div>
-
-                    {/* Comment Section */}
-                    <div className="space-y-3">
-                      {post.comments.map((c) => (
-                        <div
-                          key={c.id}
-                          className="flex items-start gap-2 text-sm bg-muted/20 p-2 rounded-lg"
-                        >
-                          <span className="font-semibold">{c.author}:</span>
-                          <span>{c.text}</span>
-                        </div>
-                      ))}
-
-                      {/* Add Comment */}
-                      <div className="flex items-center gap-2 mt-2">
-                        <Input
-                          placeholder="Write a comment..."
-                          value={commentText[post.id] || ""}
-                          onChange={(e) =>
-                            setCommentText({
-                              ...commentText,
-                              [post.id]: e.target.value,
-                            })
-                          }
-                          className="flex-1"
-                        />
-                        <Button
-                          size="sm"
-                          onClick={() => handleAddComment(post.id)}
-                        >
-                          Post
-                        </Button>
-                      </div>
-                    </div>
+                <div className="flex-1">
+                  <div className="flex justify-between mb-2">
+                    <h4>{post.author}</h4>
+                    <span>{new Date(post.created_at).toLocaleString()}</span>
                   </div>
+                  <p>{post.content}</p>
+
+                  <div className="flex items-center gap-6 my-2">
+                    <button onClick={() => handleLike(post.id, post.liked)}>
+                      <Heart className={post.liked ? "fill-red-500" : ""} />
+                      {post.community_likes?.length || 0}
+                    </button>
+                    <span>{post.community_comments?.length || 0}</span>
+                  </div>
+
+                  <div className="flex items-center gap-2 mt-2">
+                    <Input
+                      placeholder="Write a comment..."
+                      value={commentText[post.id] || ""}
+                      onChange={(e) =>
+                        setCommentText({ ...commentText, [post.id]: e.target.value })
+                      }
+                    />
+                    <Button size="sm" onClick={() => handleAddComment(post.id)}>
+                      Post
+                    </Button>
+                  </div>
+
+                  {/* Show comments */}
+                  {post.community_comments?.map((c) => (
+                    <div key={c.id} className="flex gap-2 text-sm mt-2">
+                      <span className="font-semibold">{c.author}:</span>
+                      <span>{c.text}</span>
+                    </div>
+                  ))}
                 </div>
-              </Card>
-            ))}
-          </div>
+              </div>
+            </Card>
+          ))}
         </div>
       </div>
       <Sidebar />

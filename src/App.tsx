@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { ProtectedRoute } from "./ProtectedRoute";
 
 import Index from "./pages/Index";
 import Login from "./pages/Login";
@@ -16,8 +17,11 @@ import MarketAnalysis from "./pages/MarketAnalysis";
 import Community from "./pages/Community";
 import Wallet from "./pages/Wallet";
 import Notifications from "./pages/Notifications";
-import Chatbot from "./pages/chatbot"; // ✅ Added Chatbot import
+import Chatbot from "./pages/chatbot";
 import NotFound from "./pages/NotFound";
+
+// ✅ Import your context provider
+import { TransactionsProvider } from "./context/TransactionContext";
 
 import "keen-slider/keen-slider.min.css";
 
@@ -29,23 +33,95 @@ const App = () => (
       <TooltipProvider>
         <Toaster />
         <Sonner />
-        <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/signup" element={<Signup />} />
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/marketplace" element={<Marketplace />} />
-            <Route path="/bidding" element={<Bidding />} />
-            <Route path="/account" element={<Account />} />
-            <Route path="/market-analysis" element={<MarketAnalysis />} />
-            <Route path="/community" element={<Community />} />
-            <Route path="/wallet" element={<Wallet />} />
-            <Route path="/notifications" element={<Notifications />} />
-            <Route path="/chatbot" element={<Chatbot />} /> {/* ✅ Chatbot route added */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </BrowserRouter>
+
+        {/* ✅ Wrap BrowserRouter inside TransactionsProvider */}
+        <TransactionsProvider>
+          <BrowserRouter>
+            <Routes>
+              {/* Public routes */}
+              <Route path="/" element={<Index />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/signup" element={<Signup />} />
+
+              {/* Protected routes */}
+              <Route
+                path="/dashboard"
+                element={
+                  <ProtectedRoute>
+                    <Dashboard />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/marketplace"
+                element={
+                  <ProtectedRoute>
+                    <Marketplace />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/bidding"
+                element={
+                  <ProtectedRoute>
+                    <Bidding />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/account"
+                element={
+                  <ProtectedRoute>
+                    <Account />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/market-analysis"
+                element={
+                  <ProtectedRoute>
+                    <MarketAnalysis />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/community"
+                element={
+                  <ProtectedRoute>
+                    <Community />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/wallet"
+                element={
+                  <ProtectedRoute>
+                    <Wallet />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/notifications"
+                element={
+                  <ProtectedRoute>
+                    <Notifications />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/chatbot"
+                element={
+                  <ProtectedRoute>
+                    <Chatbot />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Catch-all */}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </BrowserRouter>
+        </TransactionsProvider>
       </TooltipProvider>
     </ThemeProvider>
   </QueryClientProvider>
