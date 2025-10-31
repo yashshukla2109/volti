@@ -4,13 +4,20 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { User, Mail, Phone, MapPin, LogOut, Lock } from "lucide-react";
+import { User, LogOut, Lock } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 import { useNavigate } from "react-router-dom";
 
 const Account = () => {
   const [profile, setProfile] = useState<any>({});
   const [panel, setPanel] = useState<any>({});
+  const [panelLoaded, setPanelLoaded] = useState(false);
+  const [panelInputs, setPanelInputs] = useState({
+    capacity: "",
+    efficiency: "",
+    install_date: "",
+    manufacturer: "",
+  });
   const [passwords, setPasswords] = useState({ current: "", new: "", confirm: "" });
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
@@ -30,7 +37,10 @@ const Account = () => {
 
       // Fetch solar panel (read-only)
       const { data: panelData } = await supabase.from("panels").select("*").eq("user_id", user.id).single();
-      if (panelData) setPanel(panelData);
+      if (panelData) {
+        setPanel(panelData);
+        setPanelLoaded(true); // user already has panel data
+      }
 
       setLoading(false);
     };
@@ -39,11 +49,29 @@ const Account = () => {
 
   const handleProfileChange = (e: any) => setProfile({ ...profile, [e.target.id]: e.target.value });
   const handlePasswordChange = (e: any) => setPasswords({ ...passwords, [e.target.id]: e.target.value });
+  const handlePanelChange = (e: any) => setPanelInputs({ ...panelInputs, [e.target.id]: e.target.value });
 
   const saveProfile = async () => {
     await supabase.from("profiles").update(profile).eq("id", profile.id);
     alert("Personal info updated ✅");
-    navigate("/dashboard"); // redirect after first-time fill
+    navigate("/dashboard"); // redirect after update
+  };
+
+  const savePanel = async () => {
+    if (panelLoaded) return alert("You can only add panel details once");
+
+    const { data, error } = await supabase
+      .from("panels")
+      .insert([{ user_id: profile.id, ...panelInputs }])
+      .select()
+      .single();
+
+    if (error) return alert(error.message);
+    if (data) {
+      alert("Solar panel details saved ✅");
+      setPanel(data);
+      setPanelLoaded(true);
+    }
   };
 
   const updatePassword = async () => {
@@ -105,27 +133,49 @@ const Account = () => {
             <Button className="mt-6" onClick={saveProfile}>Save Changes</Button>
           </Card>
 
-          {/* Solar Panel Info (read-only) */}
+          {/* Solar Panel Info (one-time) */}
           <Card className="p-6 mb-6 bg-card/50 backdrop-blur-sm border-border card-shadow">
             <h3 className="text-xl font-bold mb-6">Solar Panel Information</h3>
-            <div className="grid md:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="capacity">Total Capacity (kW)</Label>
-                <Input id="capacity" type="number" value={panel.capacity || ""} disabled className="mt-2" />
+            {panelLoaded ? (
+              <div className="grid md:grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="capacity">Total Capacity (kW)</Label>
+                  <Input id="capacity" type="number" value={panel.capacity || ""} disabled className="mt-2" />
+                </div>
+                <div>
+                  <Label htmlFor="efficiency">Efficiency (%)</Label>
+                  <Input id="efficiency" type="number" value={panel.efficiency || ""} disabled className="mt-2" />
+                </div>
+                <div>
+                  <Label htmlFor="install_date">Installation Date</Label>
+                  <Input id="install_date" type="date" value={panel.install_date || ""} disabled className="mt-2" />
+                </div>
+                <div>
+                  <Label htmlFor="manufacturer">Manufacturer</Label>
+                  <Input id="manufacturer" value={panel.manufacturer || ""} disabled className="mt-2" />
+                </div>
               </div>
-              <div>
-                <Label htmlFor="efficiency">Efficiency (%)</Label>
-                <Input id="efficiency" type="number" value={panel.efficiency || ""} disabled className="mt-2" />
+            ) : (
+              <div className="grid md:grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="capacity">Total Capacity (kW)</Label>
+                  <Input id="capacity" type="number" value={panelInputs.capacity} onChange={handlePanelChange} className="mt-2" />
+                </div>
+                <div>
+                  <Label htmlFor="efficiency">Efficiency (%)</Label>
+                  <Input id="efficiency" type="number" value={panelInputs.efficiency} onChange={handlePanelChange} className="mt-2" />
+                </div>
+                <div>
+                  <Label htmlFor="install_date">Installation Date</Label>
+                  <Input id="install_date" type="date" value={panelInputs.install_date} onChange={handlePanelChange} className="mt-2" />
+                </div>
+                <div>
+                  <Label htmlFor="manufacturer">Manufacturer</Label>
+                  <Input id="manufacturer" value={panelInputs.manufacturer} onChange={handlePanelChange} className="mt-2" />
+                </div>
               </div>
-              <div>
-                <Label htmlFor="install_date">Installation Date</Label>
-                <Input id="install_date" type="date" value={panel.install_date || ""} disabled className="mt-2" />
-              </div>
-              <div>
-                <Label htmlFor="manufacturer">Manufacturer</Label>
-                <Input id="manufacturer" value={panel.manufacturer || ""} disabled className="mt-2" />
-              </div>
-            </div>
+            )}
+            {!panelLoaded && <Button className="mt-6" onClick={savePanel}>Save Solar Panel</Button>}
           </Card>
 
           {/* Change Password */}

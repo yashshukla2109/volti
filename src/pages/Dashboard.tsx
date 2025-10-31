@@ -2,8 +2,34 @@ import { Sidebar } from "@/components/Sidebar";
 import { Card } from "@/components/ui/card";
 import { Zap, TrendingUp, TrendingDown, Battery } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid } from "recharts";
-import { motion } from "framer-motion";
 import { useState } from "react";
+
+// Helper to generate random number in range
+const randomBetween = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1));
+
+// Delhi districts (example)
+const delhiDistricts = [
+  "Rohini West", "Rohini East", "Dwarka", "Saket", "Vasant Kunj",
+  "Karol Bagh", "Rajouri Garden", "Janakpuri", "Punjabi Bagh", "Pitampura"
+];
+
+// Generate 1000 random users
+const generateUsers = () => {
+  const users: { name: string; district: string; data: { day: string; generated: number; consumed: number; surplus: number }[] }[] = [];
+  for (let i = 1; i <= 1000; i++) {
+    const district = delhiDistricts[randomBetween(0, delhiDistricts.length - 1)];
+    const data = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(day => {
+      const generated = randomBetween(30, 70);
+      const consumed = randomBetween(0, generated); // consumed ≤ generated
+      const surplus = generated - consumed;          // surplus ≤ generated
+      return { day, generated, consumed, surplus };
+    });
+    users.push({ name: `User ${i}`, district, data });
+  }
+  return users;
+};
+
+const users = generateUsers();
 
 const Dashboard = () => {
   const energyData = {
@@ -13,66 +39,16 @@ const Dashboard = () => {
     trend: 12.5,
   };
 
-  // Sample data for 4 users over 7 days
-  const users = [
-    {
-      name: "User A",
-      data: [
-        { day: "Mon", generated: 42, consumed: 30 },
-        { day: "Tue", generated: 50, consumed: 28 },
-        { day: "Wed", generated: 48, consumed: 31 },
-        { day: "Thu", generated: 53, consumed: 34 },
-        { day: "Fri", generated: 46, consumed: 29 },
-        { day: "Sat", generated: 55, consumed: 33 },
-        { day: "Sun", generated: 49, consumed: 32 },
-      ],
-    },
-    {
-      name: "User B",
-      data: [
-        { day: "Mon", generated: 38, consumed: 27 },
-        { day: "Tue", generated: 45, consumed: 26 },
-        { day: "Wed", generated: 44, consumed: 28 },
-        { day: "Thu", generated: 47, consumed: 30 },
-        { day: "Fri", generated: 40, consumed: 25 },
-        { day: "Sat", generated: 50, consumed: 29 },
-        { day: "Sun", generated: 42, consumed: 28 },
-      ],
-    },
-    {
-      name: "User C",
-      data: [
-        { day: "Mon", generated: 51, consumed: 36 },
-        { day: "Tue", generated: 56, consumed: 38 },
-        { day: "Wed", generated: 49, consumed: 33 },
-        { day: "Thu", generated: 60, consumed: 39 },
-        { day: "Fri", generated: 55, consumed: 35 },
-        { day: "Sat", generated: 63, consumed: 40 },
-        { day: "Sun", generated: 57, consumed: 37 },
-      ],
-    },
-    {
-      name: "User D",
-      data: [
-        { day: "Mon", generated: 30, consumed: 25 },
-        { day: "Tue", generated: 32, consumed: 24 },
-        { day: "Wed", generated: 35, consumed: 26 },
-        { day: "Thu", generated: 37, consumed: 27 },
-        { day: "Fri", generated: 34, consumed: 25 },
-        { day: "Sat", generated: 38, consumed: 28 },
-        { day: "Sun", generated: 36, consumed: 26 },
-      ],
-    },
-  ];
-
+  const [district, setDistrict] = useState("All");
   const [userIndex, setUserIndex] = useState(0);
-  const selectedUser = users[userIndex];
 
-  // Calculate surplus energy
-  const chartData = selectedUser.data.map((d) => ({
-    ...d,
-    surplus: d.generated - d.consumed,
-  }));
+  // Filter users by selected district
+  const filteredUsers =
+    district === "All"
+      ? users
+      : users.filter((user) => user.district === district);
+
+  const selectedUser = filteredUsers[userIndex] || filteredUsers[0];
 
   return (
     <div className="min-h-screen gradient-cosmic">
@@ -81,7 +57,7 @@ const Dashboard = () => {
           <header className="mb-8 animate-fade-in">
             <h1 className="text-4xl font-bold mb-2">Energy Dashboard</h1>
             <p className="text-muted-foreground">
-              Monitor your solar energy production, consumption, and surplus by user
+              Monitor solar energy production, consumption, and surplus by district
             </p>
           </header>
 
@@ -117,30 +93,48 @@ const Dashboard = () => {
             </Card>
           </div>
 
-          {/* New Energy Graph Section */}
-          <Card className="p-6 bg-card/50 backdrop-blur-sm border-border card-shadow animate-slide-up">
-            <div className="flex justify-between items-center mb-6">
-              <h3 className="text-xl font-bold">User Energy Overview</h3>
-              <div className="flex flex-col items-end">
-                <p className="text-sm font-medium mb-1 text-muted-foreground">
-                  {selectedUser.name}
-                </p>
-                <motion.input
-                  type="range"
-                  min="0"
-                  max={users.length - 1}
-                  step="1"
+          {/* District & User Filter */}
+          <Card className="p-6 bg-card/50 backdrop-blur-sm border-border card-shadow animate-slide-up mb-6">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+              <div className="flex flex-col">
+                <label className="text-sm font-medium text-muted-foreground mb-1">Filter by District</label>
+                <select
+                  value={district}
+                  onChange={(e) => {
+                    setDistrict(e.target.value);
+                    setUserIndex(0); // reset user index when district changes
+                  }}
+                  className="p-2 border border-gray-300 rounded-md bg-card/70 text-sm font-medium cursor-pointer"
+                >
+                  <option value="All">All Districts</option>
+                  {delhiDistricts.map((d, idx) => (
+                    <option key={idx} value={d}>{d}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex flex-col">
+                <label className="text-sm font-medium text-muted-foreground mb-1">Select User</label>
+                <select
                   value={userIndex}
                   onChange={(e) => setUserIndex(Number(e.target.value))}
-                  className="w-48 accent-accent cursor-pointer"
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                />
+                  className="p-2 border border-gray-300 rounded-md bg-card/70 text-sm font-medium cursor-pointer"
+                >
+                  {filteredUsers.map((user, idx) => (
+                    <option key={idx} value={idx}>
+                      {user.name} - {user.district}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
+          </Card>
 
+          {/* User Energy Graph Section */}
+          <Card className="p-6 bg-card/50 backdrop-blur-sm border-border card-shadow animate-slide-up">
+            <h3 className="text-xl font-bold mb-4">{selectedUser.name} - {selectedUser.district}</h3>
             <ResponsiveContainer width="100%" height={350}>
-              <LineChart data={chartData}>
+              <LineChart data={selectedUser.data}>
                 <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
                 <XAxis dataKey="day" />
                 <YAxis />
