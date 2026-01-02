@@ -17,6 +17,8 @@ interface TransactionContextProps {
   handleChange: (e: React.ChangeEvent<HTMLInputElement>, name: string) => void;
   sendTransaction: () => Promise<void>;
   isLoading: boolean;
+  balance: string;
+  transactions: any[];
 }
 
 const Wallet: React.FC = () => {
@@ -59,6 +61,8 @@ const WalletContent: React.FC = () => {
     handleChange,
     sendTransaction,
     isLoading,
+    balance,
+    transactions
   } = useContext(TransactionContext) as TransactionContextProps;
 
   const features = ["Reliability", "Security", "Ethereum", "Web 3.0", "Low Fees", "Blockchain"];
@@ -79,9 +83,9 @@ const WalletContent: React.FC = () => {
 
         <div className="p-5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 shadow-lg flex flex-col gap-3">
           <h2 className="text-white font-semibold text-lg mb-2">Wallet Info</h2>
-          <p className="text-white text-sm">Account: {currentAccount ? `${currentAccount.slice(0,6)}...${currentAccount.slice(-4)}` : "Not connected"}</p>
-          <p className="text-white text-sm">ETH Balance: 0.0</p>
-          <p className="text-white text-sm">Transactions: 0</p>
+          <p className="text-white text-sm">Account: {currentAccount ? `${currentAccount.slice(0, 6)}...${currentAccount.slice(-4)}` : "Not connected"}</p>
+          <p className="text-white text-sm">ETH Balance: {balance}</p>
+          <p className="text-white text-sm">Transactions: {transactions?.length || 0}</p>
         </div>
 
         <div className="p-5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 shadow-lg flex flex-col gap-2">
@@ -114,7 +118,7 @@ const WalletContent: React.FC = () => {
             </div>
             <div className="mt-4">
               <p className="text-white font-light text-sm">
-                {currentAccount ? `${currentAccount.slice(0,6)}...${currentAccount.slice(-4)}` : "Not connected"}
+                {currentAccount ? `${currentAccount.slice(0, 6)}...${currentAccount.slice(-4)}` : "Not connected"}
               </p>
               <p className="text-white font-semibold text-lg mt-1">Ethereum</p>
             </div>
